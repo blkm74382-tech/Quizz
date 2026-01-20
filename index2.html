@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expert Qualiopi V9 - Simulateur</title>
+    <!-- Chargement des bibliothèques externes via CDN (toujours disponibles) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .card-glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+        .btn-primary { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); transition: transform 0.2s; }
+        .btn-primary:hover { transform: translateY(-2px); }
+        .feedback-box { animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="app-container" class="w-full max-w-xl">
+        <!-- L'application s'injecte ici -->
+    </div>
+
+    <script>
+        // Base de données des questions Qualiopi V9
+        const quizData = [
+            {
+                id: 1,
+                indicateur: "Indicateur 1",
+                question: "Quelles sont les exigences de diffusion du V9 pour les résultats ?",
+                options: [
+                    { text: "Diffuser uniquement le taux de satisfaction globale.", correct: false, feedback: "<strong>Incorrect.</strong> Le V9 exige des indicateurs de performance <u>propres aux objectifs</u> (ex: taux d'obtention des certifications)." },
+                    { text: "Rendre publics les taux d'obtention, de poursuite d'études et d'insertion pro.", correct: true, feedback: "<strong>Correct !</strong> Le V9 renforce l'obligation de transparence sur les résultats concrets de sortie." },
+                    { text: "Envoyer les résultats uniquement sur demande par mail.", correct: false, feedback: "<strong>Faux.</strong> L'information doit être <u>accessible</u> au public sans démarche préalable." }
+                ]
+            },
+            {
+                id: 2,
+                indicateur: "Indicateur 21",
+                question: "Comment prouver la compétence des intervenants externes ?",
+                options: [
+                    { text: "Uniquement par leur CV.", correct: false, feedback: "Le CV ne suffit pas. L'auditeur cherche la preuve de la <u>veille métier</u> et de l'adéquation avec le programme." },
+                    { text: "Par un contrat et la vérification des compétences pédagogiques/techniques.", correct: true, feedback: "<strong>Bravo !</strong> Vous devez valider les compétences avant le démarrage et assurer leur maintien." },
+                    { text: "En vérifiant juste qu'ils ont un numéro de déclaration d'activité.", correct: false, feedback: "Le NDA est administratif, il ne garantit pas la <u>compétence pédagogique</u> requise par Qualiopi." }
+                ]
+            }
+        ];
+
+        let state = {
+            step: 'start',
+            index: 0,
+            score: 0,
+            answered: false,
+            selectedIdx: null
+        };
+
+        function render() {
+            const container = document.getElementById('app-container');
+            
+            if (state.step === 'start') {
+                container.innerHTML = `
+                    <div class="card-glass p-8 rounded-[2rem] text-center shadow-2xl">
+                        <div class="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
+                            <i data-lucide="shield-check" class="text-white w-10 h-10"></i>
+                        </div>
+                        <h1 class="text-3xl font-extrabold mb-4">Simulateur V9</h1>
+                        <p class="text-slate-400 mb-8 leading-relaxed">Testez votre conformité au nouveau référentiel Qualiopi avec des feedbacks détaillés.</p>
+                        <button onclick="actions.start()" class="btn-primary w-full py-4 rounded-xl font-bold text-lg shadow-xl shadow-blue-900/20">
+                            Démarrer le test
+                        </button>
+                    </div>
+                `;
+            } else if (state.step === 'quiz') {
+                const q = quizData[state.index];
+                container.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-end mb-2">
+                            <span class="text-blue-400 font-bold text-sm tracking-widest uppercase">${q.indicateur}</span>
+                            <span class="text-slate-500 text-xs">${state.index + 1} / ${quizData.length}</span>
+                        </div>
+                        <div class="card-glass p-6 md:p-8 rounded-[2rem] shadow-xl">
+                            <h2 class="text-xl font-bold mb-6 leading-snug">${q.question}</h2>
+                            <div class="space-y-3">
+                                ${q.options.map((opt, i) => {
+                                    let style = "bg-slate-800/40 border-slate-700 hover:border-blue-500";
+                                    if (state.answered) {
+                                        if (opt.correct) style = "bg-green-500/20 border-green-500/50 text-green-300";
+                                        else if (state.selectedIdx === i) style = "bg-red-500/20 border-red-500/50 text-red-300";
+                                        else style = "opacity-40 border-slate-800";
+                                    }
+                                    return `
+                                        <button onclick="actions.answer(${i})" ${state.answered ? 'disabled' : ''} class="w-full text-left p-4 rounded-xl border-2 transition-all flex items-center gap-3 ${style}">
+                                            <div class="w-2 h-2 rounded-full bg-current"></div>
+                                            <span class="flex-1">${opt.text}</span>
+                                        </button>
+                                    `;
+                                }).join('')}
+                            </div>
+
+                            ${state.answered ? `
+                                <div class="feedback-box mt-6 p-5 bg-slate-900/50 rounded-2xl border border-blue-500/30">
+                                    <div class="text-sm text-slate-300 leading-relaxed">
+                                        ${q.options[state.selectedIdx].feedback}
+                                    </div>
+                                    <button onclick="actions.next()" class="w-full mt-6 bg-white text-slate-900 py-3 rounded-xl font-bold">
+                                        ${state.index < quizData.length - 1 ? 'Question suivante' : 'Voir le score'}
+                                    </button>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = `
+                    <div class="card-glass p-10 rounded-[2.5rem] text-center shadow-2xl">
+                        <div class="text-5xl mb-4">🎯</div>
+                        <h2 class="text-2xl font-bold mb-2">Audit terminé</h2>
+                        <div class="text-6xl font-black text-blue-500 my-6">${Math.round((state.score/quizData.length)*100)}%</div>
+                        <p class="text-slate-400 mb-8">Vous avez obtenu ${state.score} réponses correctes sur ${quizData.length}.</p>
+                        <button onclick="actions.start()" class="btn-primary w-full py-4 rounded-xl font-bold">Recommencer</button>
+                    </div>
+                `;
+            }
+            
+            // Recharger les icônes Lucide
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        const actions = {
+            start: () => {
+                state = { step: 'quiz', index: 0, score: 0, answered: false, selectedIdx: null };
+                render();
+            },
+            answer: (i) => {
+                state.selectedIdx = i;
+                state.answered = true;
+                if (quizData[state.index].options[i].correct) state.score++;
+                render();
+            },
+            next: () => {
+                if (state.index < quizData.length - 1) {
+                    state.index++;
+                    state.answered = false;
+                    state.selectedIdx = null;
+                    render();
+                } else {
+                    state.step = 'result';
+                    render();
+                }
+            }
+        };
+
+        // Lancement initial
+        window.onload = render;
+    </script>
+</body>
+</html>
